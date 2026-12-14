@@ -43,4 +43,6 @@ The prototype focuses on task splitting, matching, human review and Ethereum esc
 
 ## Attribution
 
-Independent implementation inspired by *MicroTaskVault: Decentralized Microtask Management with Blockchain & AI*, by Parv Daga, Rashi Dubey, Neeraj Choudhary, Ayush Patel, Samirdhi Jaiswal, Raghuvanshi Nakshatra Kundan and Ram Kumar, VIT Bhopal University. The paper and its experimental results belong to the original authors.
+**Original project idea** — Aishwar Srivastava
+
+**Reference paper** — *MicroTaskVault: Decentralized Microtask Management with Blockchain & AI*, VIT Bhopal University.
