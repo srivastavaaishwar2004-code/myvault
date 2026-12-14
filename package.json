@@ -1,0 +1,19 @@
+{
+  "name": "microtaskvault",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node --test vault.test.mjs",
+    "start": "node server.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "dependencies": {
+    "ethers": "6.15.0",
+    "ganache": "^7.9.2",
+    "solc": "0.8.30"
+  },
+  "private": true
+}

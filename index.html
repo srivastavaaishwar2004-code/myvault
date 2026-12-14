@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MicroTaskVault • Workspace</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:32px 5%;max-width:1200px;background:#f3f5f9;color:#172343;font:15px/1.5 system-ui}
+header,section,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{font-size:21px;font-weight:750;letter-spacing:-.6px}b{color:#5042cc}small{font:12px monospace;color:#65718a}
+section{background:#162441;color:white;padding:28px;border-radius:18px;margin:26px 0}section small{color:#a4eede}
+h1,h2,p{margin:6px 0}h2{font-size:18px}main{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2fr);gap:22px}
+article,form,details{background:white;border:1px solid #dfe4ed;border-radius:14px;padding:20px;margin-bottom:14px;overflow-wrap:anywhere}
+input,select,textarea,button{font:inherit;padding:10px;border:1px solid #ccd3e2;border-radius:8px;background:white;color:inherit}
+input,textarea{width:100%;margin:6px 0 14px}button{cursor:pointer;background:#5146d7;color:white;border:0;padding:10px 16px}
+button+button{background:#e8eafb;color:#373092;margin-left:6px}button:disabled{opacity:.6}
+strong{color:#12695e;background:#e0f7ee;padding:4px 10px;border-radius:8px;font-size:13px}
+p{margin:10px 0}summary{cursor:pointer}#message{color:#93381c}aside{min-width:0}
+@media(max-width:740px){main{display:block}body{padding:18px}}
+</style>
+<header><div><b>◈</b> MicroTaskVault</div><label>Act as <select id="actor" aria-label="Demo account"></select></label></header>
+<section><div><small>● LOCAL ETHEREUM / TEST FUNDS</small><h1>Task workspace</h1></div><div><small>IN ESCROW</small><h2 id="balance">Connecting…</h2></div></section>
+<p id="message" role="status"></p>
+<main><aside>
+<form id="post"><h2>Fund a batch</h2><p>Enter one task per line, up to 12.</p>
+<textarea aria-label="Task list" id="brief" rows="5" required>Label images of vehicles
+Clean duplicate CSV data
+Classify sentiment in reviews</textarea>
+<label>Test mETH per task<input type="number" id="reward" min="1" max="1000" value="3" required></label>
+<button>Fund tasks</button></form>
+<article id="profile"></article>
+<details><summary>Transaction history</summary><div id="ledger"></div></details>
+<small>Demo accounts only. Restarting the server clears all data.</small>
+</aside><div id="board"></div></main>
+<script>
+const el = id => document.getElementById(id)
+let data, busy=false
+function add(parent,tag,text){
+  const node=document.createElement(tag)
+  node.textContent=text
+  parent.append(node)
+  return node
+}
+async function request(change){
+  if(busy) return
+  busy=true
+  el('message').textContent='Reading local chain…'
+  try {
+    const response=await fetch('/api',change && {method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({...change,actor:Number(el('actor').value)})})
+    const result=await response.json()
+    if(!response.ok) throw Error(result.error)
+    data=result
+    if(!el('actor').options.length) data.people.forEach((p,i)=>el('actor').add(new Option(p.name,i)))
+    if(change?.action==='fund') el('brief').value=''
+    el('message').textContent=''
+    render()
+  } catch(e){ el('message').textContent=e.message }
+  finally { busy=false }
+}
+function render(){
+  const actor=Number(el('actor').value)
+  el('balance').textContent=data.escrow+' mETH'
+  el('post').hidden=!!actor
+  el('profile').textContent=actor?'Skills • '+data.people[actor].skills:'Switch to a worker account to claim tasks. Return as Client to review submissions.'
+  el('ledger').replaceChildren()
+  add(el('ledger'),'small','Contract '+data.contract)
+  for(const h of data.history){
+    add(el('ledger'),'p','#'+h.block+' · '+data.people[h.actor].name+' · '+h.action+(h.index==null?'':' #'+(h.index+1)))
+    add(el('ledger'),'small',h.hash)
+  }
+  const board=el('board')
+  board.replaceChildren()
+  if(!data.tasks.length) add(board,'article','No tasks yet. Fund the sample batch as Client to get started.')
+  data.tasks.forEach((t,index)=>{
+    const card=add(board,'article','')
+    const row=add(card,'div','')
+    row.className='row'
+    add(row,'strong',['Open','Assigned','In review','Paid','Refunded'][t.stage])
+    add(row,'b',t.reward+' mETH')
+    add(card,'h2','#'+(index+1)+' · '+t.title)
+    const best=t.matches[0]
+    if(!t.stage) add(card,'p',best.score?'Suggested worker · '+best.name+' (cosine '+best.score.toFixed(2)+')':'No matching skills')
+    if(t.worker>0) add(card,'p','Worker · '+data.people[t.worker].name)
+    if(t.result) add(card,'p',(t.stage===1?'Revision requested · ':'Submission · ')+t.result)
+    function action(label,action,input){
+      add(card,'button',label).onclick=()=>request({index,action,text:input?.value})
+    }
+    if(!t.stage) actor?action('Claim task','claim'):action('Cancel and refund','cancel')
+    if(t.stage===1 && actor===t.worker){
+      const input=add(card,'textarea','')
+      input.placeholder='Describe your result (8–500 characters)'
+      input.maxLength=500
+      action('Submit work','submit',input)
+    }
+    if(t.stage===2 && !actor){
+      action('Approve and pay','approve')
+      action('Request revision','revise')
+    }
+  })
+}
+el('actor').onchange=render
+el('post').onsubmit=e=>{
+  e.preventDefault()
+  request({action:'fund',text:el('brief').value,reward:Number(el('reward').value)})
+}
+request()
+</script></html>
