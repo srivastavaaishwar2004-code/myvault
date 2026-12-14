@@ -1,4 +1,6 @@
-# MicroTaskVault
+# myvault
+
+**Project period** — May–July 2025
 
 A local marketplace for small, individually funded tasks. Try all four demo accounts in one browser and watch the contract balance change as work is approved.
 
